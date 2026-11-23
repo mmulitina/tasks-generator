@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/teacher", "destination": "/teacher.html" },
+    { "source": "/s/:path*", "destination": "/student.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
+}
