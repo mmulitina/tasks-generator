@@ -13,7 +13,8 @@ export function createAuth({ store, env }) {
     /** Сессия действует, пока не изменён TEACHER_PASSWORD: смена пароля отзывает все входы. */
     async session(h) {
       const id = getId(h);
-      const s = id ? await store.get('sess:' + sha256(id)) : null;
+      let s = null;
+      try { s = id ? await store.get('sess:' + sha256(id)) : null; } catch (e) { s = null; } // сессия под другим ключом: просто войдите заново
       return s && s.pw === sha256(env.TEACHER_PASSWORD || '').slice(0, 12) ? s : null;
     },
     async login(password, ipHash) {

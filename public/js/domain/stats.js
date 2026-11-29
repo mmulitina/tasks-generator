@@ -27,10 +27,21 @@ export function pst(D, A, k) {
 
 /** Краткие записи о завершённых практиках: из них строится кабинет и динамика. */
 export function summs(D, A) {
+  if (D.kind === 'html') return htmlSummary(D, A);
   const r = [];
   [0, 1, 2].forEach(k => {
     const s = pst(D, A, k);
     if (s && s.fin) r.push({ key: D.aid + ':' + k, aid: D.aid, k, title: D.title, date: D.date, fin: s.fin, acc: s.acc, ok: s.ok, tot: s.tot, ms: s.ms, ws: s.ws, ty: s.ty, score: s.score, c: s.c });
   });
   return r;
+}
+
+/** HTML-упражнения: каждая попытка с баллом (score из max) становится записью в статистике; ручной балл преподавателя тоже. */
+export function htmlSummary(D, A) {
+  const out = [], rs = (A && A.results) || [];
+  const row = (key, at, score, max, ms) => ({ key, aid: D.aid, k: 3, kind: 'html', title: D.title, date: D.date, fin: at, acc: pc(score, max), ok: score, tot: max, ms: ms || 0, ws: {}, ty: { html: [score, max] }, score: null, c: '' });
+  rs.forEach((r, i) => { if (r.max > 0) out.push(row(D.aid + ':h' + i, r.at, r.score, r.max, r.ms)); });
+  const h = D.review && D.review.h;
+  if (h && h.max > 0) out.push(row(D.aid + ':hm', h.at || 0, h.score, h.max, 0));
+  return out;
 }

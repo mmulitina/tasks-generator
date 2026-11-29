@@ -7,13 +7,14 @@ export const ENV = { TEACHER_PASSWORD: 'pw-test-1234', DATA_ENCRYPTION_KEY: 'tes
 
 export function setup(env = ENV) {
   const redis = new MemoryRedis();
-  const app = createApp({ store: createStore(redis, deriveKey(env.DATA_ENCRYPTION_KEY)), env });
+  const store = createStore(redis, deriveKey(env.DATA_ENCRYPTION_KEY));
+  const app = createApp({ store, env });
   const call = async (body, cookie = '', extra = {}) => {
     const r = await app.handle({ method: 'POST', headers: Object.assign({ 'content-type': 'application/json', 'x-wt': '1', cookie, host: 'x.test' }, extra.headers), body, ip: extra.ip || '1.1.1.1' });
     return { status: r.status, json: r.json, cookie: (r.headers['Set-Cookie'] || '').split(';')[0] };
   };
   const login = async () => (await call({ op: 't.login', password: env.TEACHER_PASSWORD })).cookie;
-  return { redis, app, call, login };
+  return { redis, store, app, call, login };
 }
 
 export const sampleD = (aid, extra = {}) => Object.assign({

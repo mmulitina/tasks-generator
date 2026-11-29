@@ -8,6 +8,7 @@ import { createApp } from '../server/app.js';
 import { createStore } from '../server/store.js';
 import { deriveKey } from '../server/crypto.js';
 import { MemoryRedis } from '../server/memory-redis.js';
+import { servePage } from '../server/page.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const env = Object.assign({ TEACHER_PASSWORD: 'dev-password', DATA_ENCRYPTION_KEY: 'dev-only-key-0123456789', WT_INSECURE_COOKIES: '1' }, process.env);
@@ -16,7 +17,8 @@ if ((env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL) && (env.KV_REST_API_TOKE
   const { Redis } = await import('@upstash/redis');
   redis = new Redis({ url: env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL, token: env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN, automaticDeserialization: false });
 }
-const app = createApp({ store: createStore(redis, deriveKey(env.DATA_ENCRYPTION_KEY)), env });
+const store = createStore(redis, deriveKey(env.DATA_ENCRYPTION_KEY));
+const app = createApp({ store, env });
 // те же заголовки безопасности, что на Vercel (включая строгую CSP), чтобы ошибки находились локально
 const SEC = Object.fromEntries((JSON.parse(fs.readFileSync(path.join(root, '..', 'vercel.json'), 'utf8')).headers[0].headers).map(h => [h.key, h.value]));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
@@ -31,6 +33,11 @@ export function createServer() {
       const r = await app.handle({ method: req.method, headers: req.headers, body, ip: req.socket.remoteAddress });
       Object.entries(r.headers || {}).forEach(([k, v]) => res.setHeader(k, v));
       res.writeHead(r.status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r.json));
+      return;
+    }
+    if (url.pathname === '/api/page') {
+      const r = await servePage({ store, t: url.searchParams.get('t') });
+      res.writeHead(r.status, r.headers); res.end(r.body);
       return;
     }
     let p = url.pathname;

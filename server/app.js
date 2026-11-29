@@ -5,6 +5,7 @@ import { createAuth } from './auth.js';
 import { teacherOps, AUDITED } from './ops-teacher.js';
 import { studentOps } from './ops-student.js';
 import { httpErr } from './http.js';
+import { diagnose } from './diagnose.js';
 
 const BASE_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 
@@ -23,6 +24,7 @@ export function createApp({ store, env, now = () => Date.now() }) {
       const ipHash = sha256(String(h['x-forwarded-for'] || ip || 'x').split(',')[0].trim()).slice(0, 16);
       const ctx = { store, now, ipHash, env };
 
+      if (b.op === 'sys.check') return reply(200, await diagnose({ env, store, now }));
       if (b.op === 't.login') {
         const cookie = await auth.login(b.password, ipHash);
         return reply(200, { ok: true }, { 'Set-Cookie': cookie });

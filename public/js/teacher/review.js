@@ -10,8 +10,17 @@ const asg = () => stu().asg[S.v.aid];
 const rv = a => (a.review = a.review || { m: {}, a: {}, c: {}, g: '' });
 const persist = () => { const a = asg(), aid = S.v.aid; later('rev' + aid, () => call('t.saveReview', { aid, review: a.review })); };
 
+function htmlReview(a) {
+  const rv0 = rv(a), rs = (a.snap && a.snap.results) || [], h = rv0.h || {};
+  $('#tb').innerHTML = `<section><div class="top2" style="margin-top:12px"><button class="l" ${act('toAsg')}>← К заданиям</button><h3 style="margin:0">${esc(a.D.title || 'Упражнение')} · HTML</h3></div></section>
+  <section><h3>Попытки ученика</h3>${rs.length ? '<table><tr><th>Когда</th><th>Результат</th><th>Комментарий упражнения</th></tr>' + rs.slice().reverse().map(r => `<tr><td>${new Date(r.at).toLocaleString('ru-RU')}</td><td>${r.max > 0 ? r.score + ' / ' + r.max : 'отмечено «готово»'}</td><td>${esc(r.detail || '')}</td></tr>`).join('') + '</table>' : '<p class="hint">Ученик ещё не отправлял результат.</p>'}
+  <h3>Поставить балл вручную</h3><p class="hint">Нужно, если упражнение не отправляет результат само. Балл попадёт в статистику ученика.</p><div class="ad"><input type="number" id="hs" min="0" placeholder="Баллов" value="${h.score ?? ''}" ${onInput('setHtml')}><span>из</span><input type="number" id="hm" min="1" placeholder="Максимум" value="${h.max ?? ''}" ${onInput('setHtml')}></div>
+  <label class="f">Комментарий ученику</label><textarea ${onInput('setGen')}>${esc(rv0.g || '')}</textarea></section>`;
+}
+
 export function tRev() {
   const s = stu(), a = asg();
+  if (a && a.D.kind === 'html') return htmlReview(a);
   if (!a || !a.snap) { $('#tb').innerHTML = '<section><p>Результатов по этому заданию пока нет.</p></section>'; return; }
   const r = rv(a), D = rvD(a), mkn = { ok: 'Верно', half: 'Частично', bad: 'Ошибки' };
   let h = `<section><div class="top2" style="margin-top:12px"><button class="l" ${act('toAsg')}>← К заданиям</button><h3 style="margin:0">${esc(D.title || 'Задание')} · ${fd(D.date)}</h3></div><p class="hint">Отметьте творческие ответы, засчитайте верные варианты, которых нет в ключе, и напишите комментарии. Всё сохраняется автоматически, ученик видит проверку на своей странице.</p></section>`;
@@ -38,5 +47,10 @@ export const reviewActions = {
   setNote: (el, key) => { const r = rv(asg()), c = r.m[key] || { k: '' }; c.n = el.value; r.m[key] = c; persist(); },
   setAcc: (el, key) => { const r = rv(asg()); if (el.checked) r.a[key] = 1; else delete r.a[key]; persist(); },
   setCom: (el, k) => { rv(asg()).c[k] = el.value; persist(); },
-  setGen: el => { rv(asg()).g = el.value; persist(); }
+  setGen: el => { rv(asg()).g = el.value; persist(); },
+  setHtml: () => {
+    const r = rv(asg()), sc = $('#hs').value, mx = $('#hm').value;
+    if (mx && Number(mx) > 0) r.h = { score: Number(sc) || 0, max: Number(mx), at: Date.now() }; else delete r.h;
+    persist();
+  }
 };

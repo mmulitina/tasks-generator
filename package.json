@@ -1,6 +1,6 @@
 {
   "name": "word-trainer",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "Мини-LMS для онлайн-школы: практика слов, уроки, отчёты, рефлексия, абонементы",
@@ -8,7 +8,7 @@
     "dev": "node scripts/dev.js",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "e2e": "node e2e/smoke.mjs"
+    "e2e": "node e2e/smoke.mjs && node e2e/features.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.0"

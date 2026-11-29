@@ -12,7 +12,8 @@ export const S = {
 export const stu = () => S.data.students[S.v.sid];
 export const curPack = s => s.packs[s.packs.length - 1] || null;
 export const left = p => (p ? p.size - p.lessons.length : null);
-export const linkS = s => location.origin + '/s/' + s.token;
+/** Ссылки строятся от PUBLIC_BASE_URL (если задан) или от адреса, по которому открыт кабинет. */
+export const linkS = s => (S.data.baseUrl || location.origin) + '/s/' + s.token;
 export const linkA = (s, aid) => linkS(s) + '/a/' + aid;
 export const rvD = a => Object.assign({}, a.D, { review: a.review || {} });
 export const sessionsOf = s => { const r = []; Object.values(s.asg).forEach(a => { if (a.snap) r.push(...summs(rvD(a), a.snap)); }); return r; };

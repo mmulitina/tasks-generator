@@ -7,7 +7,16 @@ import { TASKS, byId } from '../domain/tasks.js';
 import { pst } from '../domain/stats.js';
 import { fd, addDays, recDate } from '../domain/schedule.js';
 
+function htmlRep(s, a) {
+  const D = rvD(a), rs = (a.snap && a.snap.results) || [], h = D.review && D.review.h;
+  $('#tb').innerHTML = `<div class="acts noprint"><button class="l" ${act('toAsg')}>← К заданиям</button><button class="p" ${act('print')}>Сохранить в PDF</button></div>
+  <section id="rep"><h2>${esc(s.name)} · ${esc(D.title || 'Упражнение')}</h2><p class="hint">HTML-упражнение · ${fd(D.date)}</p>
+  <table><tr><th>Когда</th><th>Результат</th><th>%</th></tr>${rs.map(r => `<tr><td>${new Date(r.at).toLocaleString('ru-RU')}</td><td>${r.max > 0 ? r.score + ' / ' + r.max : 'готово'}</td><td>${r.max > 0 ? pc(r.score, r.max) + '%' : '—'}</td></tr>`).join('')}${h ? `<tr><td>Оценка преподавателя</td><td>${h.score} / ${h.max}</td><td>${pc(h.score, h.max)}%</td></tr>` : ''}</table>
+  ${D.review && D.review.g ? `<h3>Комментарий</h3><div class="wr">${esc(D.review.g)}</div>` : ''}</section>`;
+}
+
 export function tRep() {
+  if (stu().asg[S.v.aid].D.kind === 'html') return htmlRep(stu(), stu().asg[S.v.aid]);
   const s = stu(), a = s.asg[S.v.aid], D = rvD(a), ps = [0, 1, 2].map(k => pst(D, a.snap, k)).filter(Boolean), wa = {}, ty = {};
   ps.forEach(p => {
     Object.entries(p.ws).forEach(([w, [o, n]]) => { const x = (wa[w] = wa[w] || [0, 0]); x[0] += o; x[1] += n; });

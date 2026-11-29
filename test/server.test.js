@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, sampleD } from './helpers.js';
+import { setup, sampleD, ENV } from './helpers.js';
+const ENV_PW = ENV.TEACHER_PASSWORD, ENV_COPY = ENV;
 import { seal, open, deriveKey } from '../server/crypto.js';
 
 const AID = 'a0123456789abcdef0123456789abcdef';
@@ -152,4 +153,32 @@ test('смена пароля отзывает все сессии', async () =>
   assert.equal((await call({ op: 't.me' }, ck)).status, 200);
   env.TEACHER_PASSWORD = 'new-password-5678';
   assert.equal((await call({ op: 't.me' }, ck)).status, 401);
+});
+
+test('записи старого формата не ломают кабинет, диагностика их видит', async () => {
+  const { redis, call, login } = setup(), ck = await login();
+  const ok = (await call({ op: 't.addStudent', name: 'Ivy' }, ck)).json.s;
+  await redis.set('stu:sLEGACY123456789', JSON.stringify({ id: 'sLEGACY123456789', name: 'Old plain record' }));
+  await redis.sadd('students', 'sLEGACY123456789');
+  const r = await call({ op: 't.load' }, ck);
+  assert.equal(r.status, 200, 'кабинет открывается');
+  assert.equal(r.json.unreadable, 1);
+  assert.ok(r.json.students[ok.id]);
+  const d = (await call({ op: 'sys.check' })).json;
+  assert.equal(d.redis, 'ok'); assert.equal(d.records.unreadable, 1); assert.equal(d.env.TEACHER_PASSWORD, true);
+  assert.ok(!JSON.stringify(d).includes(ENV_PW), 'диагностика не раскрывает секреты');
+});
+
+test('сессия под другим ключом шифрования = нужно войти заново, а не ошибка сервера', async () => {
+  const a = setup(), ck = await a.login();
+  const b = setup(Object.assign({}, ENV_COPY, { DATA_ENCRYPTION_KEY: 'another-key-0123456789abcdef' }));
+  for (const [k, v] of a.redis.kv) b.redis.kv.set(k, v);
+  assert.equal((await b.call({ op: 't.load' }, ck)).status, 401);
+});
+
+test('PUBLIC_BASE_URL попадает в кабинет, мусорное значение игнорируется', async () => {
+  const a = setup(Object.assign({}, ENV, { PUBLIC_BASE_URL: 'https://school.example.com/' })), ck = await a.login();
+  assert.equal((await a.call({ op: 't.load' }, ck)).json.baseUrl, 'https://school.example.com');
+  const b = setup(Object.assign({}, ENV, { PUBLIC_BASE_URL: 'javascript:alert(1)' })), ck2 = await b.login();
+  assert.equal((await b.call({ op: 't.load' }, ck2)).json.baseUrl, '');
 });

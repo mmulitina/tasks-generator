@@ -2,27 +2,8 @@
 import { $, esc } from '../core/util.js';
 import { S, save } from './state.js';
 import { act, onEnter } from '../core/ui.js';
+import { AC, info, speak } from '../core/audio.js';
 
-const AC = {};
-export async function info(word) {
-  if (AC[word]) return AC[word];
-  const r = { ipa: '', audio: '' };
-  try {
-    const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word.toLowerCase()));
-    if (res.ok) {
-      const j = await res.json(), au = [];
-      for (const e of j) { if (!r.ipa && e.phonetic) r.ipa = e.phonetic; for (const p of e.phonetics || []) { if (!r.ipa && p.text) r.ipa = p.text; if (p.audio) au.push(p.audio); } }
-      r.audio = au.find(a => /-us\./.test(a)) || au[0] || '';
-    }
-  } catch (e) { /* словарь недоступен: будет голос устройства */ }
-  return (AC[word] = r);
-}
-function tts(s) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = 'en-US'; u.rate = 0.85; speechSynthesis.speak(u); } catch (e) { /* нет синтеза речи */ } }
-export async function speak(word) {
-  const r = await info(word);
-  if (r.audio && /^(https:)?\/\//.test(r.audio)) { try { await new Audio(r.audio.startsWith('//') ? 'https:' + r.audio : r.audio).play(); return; } catch (e) { /* упадём на голос устройства */ } }
-  tts(word);
-}
 export async function prefetch() {
   for (const w of S.W) { await info(w.w); if (S.tab === 'cards') { const e = $('#ipa'); if (e) e.textContent = (AC[S.W[S.ci].w] || {}).ipa || ''; } }
 }

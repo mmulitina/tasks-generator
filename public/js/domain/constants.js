@@ -25,3 +25,6 @@ export const STAGES = [
 
 /** Интервалы по умолчанию: через сколько дней после урока рекомендуется каждая практика. */
 export const DEFAULT_PLAN = [1, 3, 7];
+
+/** Роль задания в уроке. */
+export const ROLES = { class: { ru: 'Классная работа', en: 'Classwork' }, home: { ru: 'Домашняя работа', en: 'Homework' } };
