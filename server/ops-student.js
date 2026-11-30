@@ -42,7 +42,7 @@ export const studentOps = {
     const p = (s.packs || [])[(s.packs || []).length - 1];
     const sub = p && asgs.some(a => a.D && a.D.showSub) ? { left: p.size - p.lessons.length, size: p.size, exp: p.exp || '' } : null;
     return {
-      name: s.name, sub, asgs, lessons, dict, questions, roadmap: s.roadmap || [],
+      name: s.name, sub, asgs, lessons, dict, questions, roadmap: s.roadmap || [], roadmapHtml: !!s.roadmapLib,
       profile: { schema: visibleSchema(fields), values: visibleValues(fields, s.fields) },
       reportSchema: visibleSchema(report), reflectSchema: visibleSchema(reflect)
     };
@@ -113,11 +113,16 @@ export const studentOps = {
   /** Билет на 15 минут для показа HTML-упражнения в iframe. */
   async 's.pageTicket'(ctx, b) {
     const { store } = ctx, s = await byToken(ctx, b.tok);
-    if (!isId(b.aid)) throw httpErr(400, 'bad id');
-    const a = await store.get('asg:' + b.aid);
-    if (!a || a.sid !== s.id || a.D.kind !== 'html') throw httpErr(404, 'not found');
+    let libId;
+    if (b.path) { if (!s.roadmapLib) throw httpErr(404, 'not found'); libId = s.roadmapLib; } // интерактивный маршрут
+    else {
+      if (!isId(b.aid)) throw httpErr(400, 'bad id');
+      const a = await store.get('asg:' + b.aid);
+      if (!a || a.sid !== s.id || a.D.kind !== 'html') throw httpErr(404, 'not found');
+      libId = a.D.libId;
+    }
     const t = rid('x', 18);
-    await store.put('tix:' + sha256(t), { libId: a.D.libId }, 900);
+    await store.put('tix:' + sha256(t), { libId }, 900);
     return { t };
   }
 };

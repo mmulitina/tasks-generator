@@ -2,12 +2,13 @@
 export const AC = {};
 export async function info(word) {
   if (AC[word]) return AC[word];
-  const r = { ipa: '', audio: '' };
+  const r = { ipa: '', audio: '', def: '', ex: '', pos: '' };
   try {
     const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word.toLowerCase()));
     if (res.ok) {
       const j = await res.json(), au = [];
       for (const e of j) { if (!r.ipa && e.phonetic) r.ipa = e.phonetic; for (const p of e.phonetics || []) { if (!r.ipa && p.text) r.ipa = p.text; if (p.audio) au.push(p.audio); } }
+      for (const e of j) for (const m of e.meanings || []) { if (!r.pos) r.pos = m.partOfSpeech || ''; for (const d of m.definitions || []) { if (!r.def && d.definition) r.def = d.definition; if (!r.ex && d.example) r.ex = d.example; } }
       r.audio = au.find(a => /-us\./.test(a)) || au[0] || '';
     }
   } catch (e) { /* словарь недоступен: будет голос устройства */ }

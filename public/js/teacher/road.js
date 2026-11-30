@@ -10,12 +10,18 @@ function collect() { rows = $$('#rdrows .road').map(r => { const g = p => r.quer
 const draw = () => { $('#rdrows').innerHTML = rows.map(rowHtml).join('') || '<p class="hint">Тем пока нет.</p>'; };
 
 export function tRoad() {
-  rows = JSON.parse(JSON.stringify(stu().roadmap || []));
-  $('#tb').innerHTML = `<section><h2>Маршрут обучения</h2><p class="hint">Ученик видит этот список в кабинете как «My path»: что уже пройдено, что идёт сейчас и что запланировано. Порядок задаёте вы.</p><div id="rdrows"></div>
+  const s = stu(), roads = S.data.libs.filter(x => x.kind === 'html' && x.usage === 'roadmap');
+  rows = JSON.parse(JSON.stringify(s.roadmap || []));
+  $('#tb').innerHTML = `<section><h2>Интерактивный маршрут</h2><p class="hint">Загрузите интерактивную карту в «Библиотеку» (HTML-упражнение с назначением «Интерактивный маршрут») и выберите её здесь. Ученик увидит карту во вкладке My path, а темы из списка ниже передаются в неё как статусы.</p>${roads.length ? `<div class="ad"><select id="rdlib" aria-label="Интерактивный маршрут"><option value="">— не выбран —</option>${roads.map(x => `<option value="${esc(x.id)}" ${s.roadmapLib === x.id ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select><button class="p" ${act('rdLib')}>Сохранить выбор</button>${s.roadmapLib ? `<button ${act('libPreview', s.roadmapLib)}>Предпросмотр</button>` : ''}</div>` : '<p class="hint">Пока нет загруженных интерактивных маршрутов.</p>'}</section>
+  <section><h2>Маршрут обучения (список тем)</h2><p class="hint">Ученик видит этот список в кабинете как «My path»: что уже пройдено, что идёт сейчас и что запланировано. Порядок задаёте вы.</p><div id="rdrows"></div>
   <div class="acts"><button ${act('rdAdd')}>+ Добавить тему</button><button class="p" ${act('rdSave')}>Сохранить</button></div></section>`;
   draw();
 }
 export const roadActions = {
+  rdLib: async () => {
+    const s = stu(), libId = $('#rdlib').value;
+    await call('t.assignRoadmap', { libId, sids: [s.id] }); s.roadmapLib = libId; toast(libId ? 'Маршрут назначен' : 'Маршрут снят'); S.render();
+  },
   rdAdd: () => { collect(); rows.push({ title: '', status: 'next' }); draw(); },
   rdDel: (el, i) => { collect(); rows.splice(i, 1); draw(); },
   rdMove: (el, i, d) => { collect(); const j = i + d; if (j >= 0 && j < rows.length) { [rows[i], rows[j]] = [rows[j], rows[i]]; draw(); } },

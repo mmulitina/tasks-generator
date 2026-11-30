@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learning path B1</title>
+<meta name="wt:topic" content="Roadmap">
+<meta name="wt:level" content="B1">
+<meta name="wt:tags" content="roadmap">
+<style>
+:root{--bg:#fbf7fa;--ink:#2a1630;--muted:#6d5a73;--line:#e6d9ea;--accent:#7a2a73;--ok:#1f7a4d;--soft:#f3e4f1}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1020;--ink:#f4e9f6;--muted:#b9a5bf;--line:#43304c;--accent:#e08fd6;--ok:#6fd6a0;--soft:#3a2443}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:20px}
+h1{font:600 28px Georgia,serif;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}
+.map{position:relative;margin:0;padding:0;list-style:none}
+.map:before{content:"";position:absolute;left:19px;top:6px;bottom:6px;width:3px;background:var(--line)}
+.st{position:relative;display:flex;gap:14px;padding:10px 0}
+.dot{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--bg);border:3px solid var(--line);z-index:1}
+.st.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.st.now .dot{border-color:var(--accent);box-shadow:0 0 0 6px var(--soft);color:var(--accent)}
+.st .t{font-weight:700}.st .n{color:var(--muted);font-size:.9rem}
+.st.next{opacity:.75}
+#bar{height:8px;background:var(--line);border-radius:99px;margin:0 0 18px;overflow:hidden}#bar i{display:block;height:100%;background:var(--ok);width:0}
+</style>
+</head>
+<body>
+<h1>My learning path</h1>
+<p class="sub" id="sub">Your topics, from covered to coming up.</p>
+<div id="bar"><i id="fill"></i></div>
+<ol class="map" id="map"></ol>
+<script>
+// Demo topics are shown when the file is opened on its own. On the platform, WT.onPath gives the student's real topics.
+const DEMO=[{title:'Present Simple',status:'done'},{title:'Past Simple',status:'now',note:'Irregular verbs'},{title:'Present Perfect',status:'next'}];
+function draw(topics){
+ const done=topics.filter(t=>t.status==='done').length;
+ document.getElementById('fill').style.width=(topics.length?Math.round(done/topics.length*100):0)+'%';
+ document.getElementById('sub').textContent=done+' of '+topics.length+' topics covered';
+ document.getElementById('map').innerHTML=topics.map((t,i)=>'<li class="st '+t.status+'"><span class="dot">'+(t.status==='done'?'✓':i+1)+'</span><div><div class="t"></div><div class="n"></div></div></li>').join('');
+ [...document.querySelectorAll('.st')].forEach((li,i)=>{li.querySelector('.t').textContent=topics[i].title;li.querySelector('.n').textContent=topics[i].note||''});
+}
+if(window.WT){WT.onPath(topics=>draw(topics.length?topics:[]))}else{draw(DEMO)}
+</script>
+</body>
+</html>

@@ -179,6 +179,7 @@ export const teacherOps = {
       if (!old) throw httpErr(400, 'Загрузите HTML-файл');
       item.html = old.html;
     }
+    if (old) item.usage = old.usage || 'exercise';
     item.id = item.id || rid('L');
     item.created = old ? old.created : now(); item.updated = now();
     await store.put('lib:' + item.id, item);
@@ -193,8 +194,9 @@ export const teacherOps = {
     need(b.id);
     let used = 0;
     for (const aid of await store.smembers('libuse:' + b.id)) { if (await store.get('asg:' + aid)) used++; else await store.srem('libuse:' + b.id, aid); }
-    if (used) throw httpErr(409, 'Элемент назначен в заданиях: ' + used + '. Сначала удалите эти задания.');
-    await store.del('lib:' + b.id, 'libm:' + b.id, 'libuse:' + b.id);
+    for (const sid of await store.smembers('libroad:' + b.id)) { const s = await store.get('stu:' + sid); if (s && s.roadmapLib === b.id) used++; else await store.srem('libroad:' + b.id, sid); }
+    if (used) throw httpErr(409, 'Элемент назначен: ' + used + '. Сначала удалите задания или снимите маршрут.');
+    await store.del('lib:' + b.id, 'libm:' + b.id, 'libuse:' + b.id, 'libroad:' + b.id);
     await store.srem('libs', b.id);
     return { ok: true };
   },
@@ -203,6 +205,7 @@ export const teacherOps = {
   async 't.assignLib'({ store, now }, b) {
     const item = await store.get('lib:' + need(b.libId));
     if (!item) throw httpErr(404, 'Элемент не найден');
+    if (item.usage === 'roadmap') throw httpErr(400, 'Это интерактивный маршрут: назначьте его кнопкой «Назначить маршрутом»');
     const sids = (Array.isArray(b.sids) ? b.sids : []).slice(0, 50);
     if (!sids.length) throw httpErr(400, 'Выберите учеников');
     const created = [];
@@ -220,6 +223,23 @@ export const teacherOps = {
       created.push({ sid, aid: D.aid });
     }
     return { created };
+  },
+
+  /** Интерактивный маршрут (HTML из библиотеки) для учеников; libId = '' снимает маршрут. */
+  async 't.assignRoadmap'({ store }, b) {
+    const sids = (Array.isArray(b.sids) ? b.sids : []).slice(0, 50);
+    if (!sids.length) throw httpErr(400, 'Выберите учеников');
+    let item = null;
+    if (b.libId) { item = await store.get('lib:' + need(b.libId)); if (!item || item.kind !== 'html' || item.usage !== 'roadmap') throw httpErr(404, 'Маршрут не найден'); }
+    for (const sid of sids) {
+      const s = await store.get('stu:' + need(sid));
+      if (!s) continue;
+      if (s.roadmapLib && s.roadmapLib !== (b.libId || '')) await store.srem('libroad:' + s.roadmapLib, sid);
+      s.roadmapLib = b.libId || '';
+      await store.put('stu:' + sid, s);
+      if (b.libId) await store.sadd('libroad:' + b.libId, sid);
+    }
+    return { ok: true, libId: b.libId || '' };
   },
 
   /** Билет на 15 минут для предпросмотра HTML-упражнения (iframe → /api/page?t=...). */
@@ -261,4 +281,4 @@ export const teacherOps = {
 };
 
 /** Операции, которые попадают в журнал действий (без содержимого, только что и над чем). */
-export const AUDITED = ['t.addStudent', 't.updateStudent', 't.rotateLink', 't.delStudent', 't.saveSchema', 't.saveAsg', 't.delAsg', 't.saveReview', 't.saveLesson', 't.delLesson', 't.export', 't.libSave', 't.libDel', 't.assignLib', 't.dictSave', 't.answer'];
+export const AUDITED = ['t.addStudent', 't.updateStudent', 't.rotateLink', 't.delStudent', 't.saveSchema', 't.saveAsg', 't.delAsg', 't.saveReview', 't.saveLesson', 't.delLesson', 't.export', 't.libSave', 't.libDel', 't.assignLib', 't.assignRoadmap', 't.dictSave', 't.answer'];

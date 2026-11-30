@@ -24,8 +24,8 @@ export function rLib() {
 }
 function listHtml(list) {
   if (!list.length) return '<p class="hint">Пока пусто. Добавьте набор слов или загрузите HTML-упражнение. Готовый набор можно сохранить и прямо из формы «Новое задание».</p>';
-  return list.map(x => `<div class="lcard"><h3>${esc(x.title)}</h3><div style="margin:6px 0"><span class="chip ${x.kind === 'html' ? 'w2' : ''}">${x.kind === 'html' ? 'HTML-упражнение · ' + kb(x.htmlSize) : 'Набор слов · ' + x.words.length}</span> ${x.topic ? `<span class="chip">${esc(x.topic)}</span>` : ''} ${x.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(' ')}</div>${x.notes ? `<div class="hint">${esc(x.notes)}</div>` : ''}
-  <div class="acts" style="margin-top:8px"><button class="s p" ${act('libAssign', x.id)}>Назначить</button><button class="s" ${act('libEdit', x.id)}>Изменить</button>${x.kind === 'html' ? `<button class="s" ${act('libPreview', x.id)}>Предпросмотр</button>` : ''}<button class="s" ${act('libDel', x.id)}>Удалить</button></div></div>`).join('');
+  return list.map(x => `<div class="lcard"><h3>${esc(x.title)}</h3><div style="margin:6px 0"><span class="chip ${x.kind === 'html' ? 'w2' : ''}">${x.kind === 'html' ? (x.usage === 'roadmap' ? 'Интерактивный маршрут · ' : 'HTML-упражнение · ') + kb(x.htmlSize) : 'Набор слов · ' + x.words.length}</span> ${x.topic ? `<span class="chip">${esc(x.topic)}</span>` : ''} ${x.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(' ')}</div>${x.notes ? `<div class="hint">${esc(x.notes)}</div>` : ''}
+  <div class="acts" style="margin-top:8px"><button class="s p" ${act('libAssign', x.id)}>${x.usage === 'roadmap' ? 'Назначить маршрутом' : 'Назначить'}</button><button class="s" ${act('libEdit', x.id)}>Изменить</button>${x.kind === 'html' ? `<button class="s" ${act('libPreview', x.id)}>Предпросмотр</button>` : ''}<button class="s" ${act('libDel', x.id)}>Удалить</button></div></div>`).join('');
 }
 
 function editor() {
@@ -36,20 +36,21 @@ function editor() {
   <div class="fld"><label class="f" for="ltags">Теги через запятую</label><input type="text" id="ltags" value="${esc(it.tags.join(', '))}" placeholder="B1, travel, grammar"></div>
   <div class="fld"><label class="f" for="lnotes">Заметка для себя</label><input type="text" id="lnotes" value="${esc(it.notes)}"></div>
   ${kind === 'words' ? `<div class="fld"><label class="f" for="lw">Слова: слово - перевод | пример (по одному в строке)</label><textarea id="lw" style="min-height:220px">${esc(lines(it.words))}</textarea></div>` :
-    `<div class="fld"><label class="f" for="lfile">HTML-файл (до ${kb(MAX_HTML_BYTES)})</label><input type="file" id="lfile" accept=".html,text/html" ${onChange('libFile')}>${isNew ? '' : `<p class="hint">Сейчас загружен файл ${kb(it.htmlSize)}. Выберите новый файл, чтобы заменить его.</p>`}</div><div id="lwarn"></div>
-    <p class="hint">Чтобы результат попадал в статистику, упражнение должно вызывать <code>WT.report({score: 7, max: 10})</code> по завершении. Как подготовить файл: HTML-TASKS.md.</p>`}
+    `${isNew ? '<div class="fld"><label class="f" for="lusage">Назначение</label><select id="lusage"><option value="exercise">Упражнение или урок (результат попадает в статистику)</option><option value="roadmap">Интерактивный маршрут (для вкладки «Маршрут»)</option></select></div>' : `<p class="hint">Назначение: ${it.usage === 'roadmap' ? 'интерактивный маршрут' : 'упражнение'}.</p>`}<div class="fld"><label class="f" for="lfile">HTML-файл (до ${kb(MAX_HTML_BYTES)})</label><input type="file" id="lfile" accept=".html,text/html" ${onChange('libFile')}>${isNew ? '' : `<p class="hint">Сейчас загружен файл ${kb(it.htmlSize)}. Выберите новый файл, чтобы заменить его.</p>`}</div><div id="lwarn"></div>
+    <p class="hint">Упражнение отправляет результат вызовом <code>WT.report({score: 7, max: 10})</code>, интерактивный маршрут получает статусы тем через <code>WT.onPath(...)</code>. Как подготовить файл: HTML-TASKS.md. Название, тему и теги можно задать в самом файле: <code>&lt;title&gt;</code>, <code>&lt;meta name="wt:topic"&gt;</code>, <code>&lt;meta name="wt:tags"&gt;</code>.</p>`}
   <div class="acts"><button class="p" ${act('libSave')}>Сохранить</button></div><div id="msg" class="msg"></div></section>`;
 }
 
 function assignPanel() {
   const it = S.data.libs.find(x => x.id === L.assign), studs = Object.values(S.data.students).filter(s => !s.archived);
-  $('#app').innerHTML = `<div class="top2"><button class="l" ${act('libBack')}>← К библиотеке</button><h2 style="margin:0">Назначить: ${esc(it.title)}</h2></div>
+  const road = it.usage === 'roadmap';
+  $('#app').innerHTML = `<div class="top2"><button class="l" ${act('libBack')}>← К библиотеке</button><h2 style="margin:0">${road ? 'Назначить маршрутом' : 'Назначить'}: ${esc(it.title)}</h2></div>
   <section><h3>Кому</h3>${studs.length ? `<div class="ls">${studs.map(s => `<label><input type="checkbox" data-sid="${esc(s.id)}"><span><b>${esc(s.name)}</b></span></label>`).join('')}</div>` : '<p class="hint">Сначала добавьте учеников.</p>'}
-  <div class="two3" style="margin-top:12px"><div class="fld"><label class="f" for="arole">Роль</label><select id="arole"><option value="">Без роли</option><option value="class">${ROLES.class.ru}</option><option value="home">${ROLES.home.ru}</option></select></div><div class="fld"><label class="f" for="adate">Дата</label><input type="date" id="adate" value="${today()}"></div>
+  ${road ? `<p class="hint">Ученик увидит эту карту во вкладке My path. Карта получает статусы тем из «Маршрут» ученика (если в файле есть WT.onPath).</p><div class="acts"><button class="p" ${act('libDoRoadmap')}>Назначить маршрутом</button></div><div id="msg" class="msg"></div></section>` : `<div class="two3" style="margin-top:12px"><div class="fld"><label class="f" for="arole">Роль</label><select id="arole"><option value="">Без роли</option><option value="class">${ROLES.class.ru}</option><option value="home">${ROLES.home.ru}</option></select></div><div class="fld"><label class="f" for="adate">Дата</label><input type="date" id="adate" value="${today()}"></div>
   ${it.kind === 'words' ? `<div class="fld"><label class="f" for="alvl">Уровень</label><select id="alvl">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${k === 'mid' ? 'selected' : ''}>${v.ru}</option>`).join('')}</select></div>` : ''}</div>
   ${it.kind === 'words' ? `<div class="ls"><label><input type="checkbox" id="adict"><span><b>Добавить слова в личный словарь ученика</b><small>включается сам для домашней работы</small></span></label></div><p class="hint">Типы заданий: все с автопроверкой; интервалы практик: через ${DEFAULT_PLAN.join(', ')} дн. Тонкая настройка доступна во вкладке «Новое задание» ученика.</p>` : '<p class="hint">Результат упражнения попадёт в статистику каждого ученика отдельно.</p>'}
-  <div class="acts"><button class="p" ${act('libDoAssign')}>Назначить</button></div><div id="msg" class="msg"></div></section>`;
-  $('#arole').onchange = () => { const d = $('#adict'); if (d) d.checked = $('#arole').value === 'home'; };
+  <div class="acts"><button class="p" ${act('libDoAssign')}>Назначить</button></div><div id="msg" class="msg"></div></section>`}`;
+  if (!road) $('#arole').onchange = () => { const d = $('#adict'); if (d) d.checked = $('#arole').value === 'home'; };
 }
 
 export const libActions = {
@@ -65,12 +66,23 @@ export const libActions = {
     const text = await f.text();
     if (bytes(text) > MAX_HTML_BYTES) { $('#lwarn').innerHTML = `<p class="msg">Файл слишком большой: ${kb(bytes(text))}</p>`; L.html = null; return; }
     L.html = text;
-    const w = htmlWarnings(text);
+    // подсказки из файла: <title>, <meta name="wt:topic">, <meta name="wt:tags">
+    // читаем название и метаданные регулярными выражениями: разбор через DOMParser шумел бы ошибками CSP на встроенных обработчиках файла
+    const dec = x => x.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+    const metas = [...text.matchAll(/<meta\b[^>]*>/gi)].map(m => m[0]);
+    const attr = (tag, a) => { const m = tag.match(new RegExp(a + '\\s*=\\s*("([^"]*)"|\'([^\']*)\')', 'i')); return m ? dec(m[2] !== undefined ? m[2] : m[3] || '') : ''; };
+    const meta = n => { const t = metas.find(x => attr(x, 'name') === n); return t ? attr(t, 'content') : ''; };
+    const ttl = (text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1];
+    if (!$('#lt').value.trim() && ttl) $('#lt').value = dec(ttl).slice(0, 120);
+    if (!$('#ltopic').value.trim() && meta('wt:topic')) $('#ltopic').value = meta('wt:topic');
+    if (!$('#ltags').value.trim() && (meta('wt:tags') || meta('wt:level'))) $('#ltags').value = [meta('wt:level'), meta('wt:tags')].filter(Boolean).join(', ');
+    const usage = $('#lusage') ? $('#lusage').value : ((S.data.libs.find(x => x.id === L.edit) || {}).usage || 'exercise');
+    const w = htmlWarnings(text, usage);
     $('#lwarn').innerHTML = `<p class="hint">Файл прочитан: ${kb(bytes(text))}.</p>` + (w.length ? `<ul class="hint warn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="hint">Проверка пройдена: вызов WT.report найден.</p>');
   },
   libSave: async () => {
     const isNew = L.edit.startsWith('new-'), kind = isNew ? L.edit.slice(4) : S.data.libs.find(x => x.id === L.edit).kind, m = $('#msg');
-    const item = { id: isNew ? undefined : L.edit, kind, title: $('#lt').value, topic: $('#ltopic').value, tags: $('#ltags').value, notes: $('#lnotes').value };
+    const item = { id: isNew ? undefined : L.edit, kind, usage: $('#lusage') ? $('#lusage').value : undefined, title: $('#lt').value, topic: $('#ltopic').value, tags: $('#ltags').value, notes: $('#lnotes').value };
     if (kind === 'words') { item.words = parse($('#lw').value); if (item.words.length < 2) { m.textContent = 'Добавьте минимум 2 слова в формате «слово - перевод».'; return; } }
     else { if (L.html != null) item.html = L.html; else if (isNew) { m.textContent = 'Выберите HTML-файл.'; return; } }
     try {
@@ -89,6 +101,11 @@ export const libActions = {
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="pv"><div class="mbox wide"><div class="top2" style="margin:0 0 8px"><b>Предпросмотр</b><span style="flex:1"></span><button class="l" ${act('closePv')}>Закрыть</button></div><iframe class="hframe" sandbox="allow-scripts allow-popups allow-forms" src="/api/page?t=${encodeURIComponent(t)}" title="Предпросмотр"></iframe><p class="hint">Результаты в предпросмотре не сохраняются.</p></div></div>`);
   },
   closePv: () => { const m = $('#pv'); if (m) m.remove(); },
+  libDoRoadmap: async () => {
+    const sids = $$('[data-sid]:checked').map(c => c.dataset.sid), m = $('#msg');
+    if (!sids.length) { m.textContent = 'Выберите хотя бы одного ученика.'; return; }
+    try { await call('t.assignRoadmap', { libId: L.assign, sids }); toast('Маршрут назначен: ' + sids.length); L.assign = null; await refresh(); } catch (e) { m.textContent = e.message; }
+  },
   libDoAssign: async () => {
     const sids = $$('[data-sid]:checked').map(c => c.dataset.sid), m = $('#msg');
     if (!sids.length) { m.textContent = 'Выберите хотя бы одного ученика.'; return; }

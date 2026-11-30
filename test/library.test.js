@@ -109,3 +109,22 @@ test('библиотека: проверки домена', () => {
   assert.equal(mergeDict([], [{ w: 'X', t: '1' }], [{ w: 'x', t: '2' }]).length, 1);
   assert.equal(cleanRoadmap([{ title: 't', date: 'bad' }])[0].date, '');
 });
+
+test('интерактивный маршрут: назначение, билет, защита', async () => {
+  const { call, ck, a, b, store } = await twoStudents();
+  const road = (await call({ op: 't.libSave', item: { kind: 'html', usage: 'roadmap', title: 'Roadmap B1', html: '<html><body><script>WT.onPath(function(t){})</script></body></html>' } }, ck)).json.item;
+  assert.equal(road.usage, 'roadmap');
+  assert.equal((await call({ op: 't.assignLib', libId: road.id, sids: [a.id] }, ck)).status, 400, 'маршрут не назначается как задание');
+  assert.equal((await call({ op: 's.pageTicket', tok: a.token, path: true })).status, 404, 'пока маршрут не назначен');
+  assert.equal((await call({ op: 't.assignRoadmap', libId: road.id, sids: [a.id] }, ck)).status, 200);
+  assert.equal((await call({ op: 's.cab', tok: a.token })).json.roadmapHtml, true);
+  assert.equal((await call({ op: 's.cab', tok: b.token })).json.roadmapHtml, false);
+  const t = (await call({ op: 's.pageTicket', tok: a.token, path: true })).json.t;
+  const page = await servePage({ store, t });
+  assert.equal(page.status, 200); assert.match(page.body, /onPath/); assert.match(page.body, /type:'select'/);
+  assert.equal((await call({ op: 's.pageTicket', tok: b.token, path: true })).status, 404, 'у другого ученика маршрута нет');
+  assert.equal((await call({ op: 't.libDel', id: road.id }, ck)).status, 409, 'назначенный маршрут удалить нельзя');
+  await call({ op: 't.assignRoadmap', libId: '', sids: [a.id] }, ck);
+  assert.equal((await call({ op: 't.libDel', id: road.id }, ck)).status, 200);
+  assert.ok(htmlWarnings('<html></html>', 'roadmap')[0].includes('WT.onPath'));
+});

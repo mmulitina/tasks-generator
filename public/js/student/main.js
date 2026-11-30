@@ -7,7 +7,9 @@ import { rCards, cardActions, prefetch } from './cards.js';
 import { rPrac, practiceActions, rExtra, extraActions } from './practice.js';
 import { rAsgList, rLessons, rProg, saveRefl } from './cabinet.js';
 import { rDict, dictActions } from './dictionary.js';
-import { rPath } from './path.js';
+import { rPath, pathActions } from './path.js';
+import { bindFrames } from './bridge.js';
+import { initSelect, selectActions } from './select.js';
 import { rAsk, askActions } from './ask.js';
 import { rHtml, htmlActions } from './html.js';
 import { LEVELS, DEFAULT_PLAN } from '../domain/constants.js';
@@ -60,8 +62,10 @@ async function boot() {
   }
 }
 
-register({ show: (el, t) => show(t), saveRefl, ...practiceActions, ...extraActions, ...cardActions, ...dictActions, ...askActions, ...htmlActions });
+register({ show: (el, t) => show(t), saveRefl, ...practiceActions, ...extraActions, ...cardActions, ...dictActions, ...askActions, ...htmlActions, ...pathActions, ...selectActions });
 bindEvents();
+bindFrames();
+initSelect();
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.A) flush(true); });
 addEventListener('pagehide', () => { if (S.A) flush(true); });
 boot();

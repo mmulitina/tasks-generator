@@ -52,6 +52,12 @@
 - Новый вид элемента библиотеки (например, «аудио-урок»): добавьте вид в `domain/library.js` (`cleanLibItem`), обработку в `t.libSave` / `t.assignLib` (`server/ops-teacher.js`), форму в `teacher/library.js` и показ в `student/` по образцу `html.js`.
 - Лимиты и защиту HTML-файлов настраивают `MAX_HTML_BYTES` (`domain/library.js`) и `PAGE_CSP` (`server/page.js`).
 
+## 4б. Подсказка перевода и язык словаря
+- Сервис перевода и языковая пара задаются в `public/js/core/translate.js` (параметр `to`, по умолчанию `ru`). Чтобы заменить MyMemory на другой API, поменяйте только эту функцию и адрес в `connect-src` (`vercel.json`).
+- Выделение слов: `public/js/student/select.js` (правила, какие слова считаются подходящими, `WORD_RE`), форма: там же.
+- Карточки словаря: `public/js/student/dictionary.js` и стили `.dcard` в `css/modern.css`.
+- Сообщения из iframe (результаты, готовность карты, выделение): `student/bridge.js`; новые типы добавляйте через `onFrame('тип', fn)` и в мост `server/page.js`.
+
 ## 5. Добавить вкладку или страницу в кабинет преподавателя
 1. Создайте `public/js/teacher/moya-vkladka.js`: функция `tMoya()` рисует в `#tb`, объект `moyaActions` с обработчиками.
 2. В HTML обработчики подключаются так: `<button ${act('doIt', id)}>` (см. `core/ui.js`). Никаких `onclick="..."`: CSP их не пропустит.

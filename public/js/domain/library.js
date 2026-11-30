@@ -10,7 +10,7 @@ export function cleanLibItem(x) {
   if (!x || typeof x !== 'object') throw new ValidationError('Пустой элемент');
   const kind = x.kind === 'html' ? 'html' : 'words';
   const tags = (Array.isArray(x.tags) ? x.tags : String(x.tags || '').split(',')).map(t => str(t, 30).trim()).filter(Boolean).slice(0, 12);
-  const out = { id: isId(x.id) ? x.id : '', kind, title: str(x.title, 120).trim(), topic: str(x.topic, 60).trim(), tags, notes: str(x.notes, 1000) };
+  const out = { id: isId(x.id) ? x.id : '', usage: kind === 'html' && x.usage === 'roadmap' ? 'roadmap' : 'exercise', kind, title: str(x.title, 120).trim(), topic: str(x.topic, 60).trim(), tags, notes: str(x.notes, 1000) };
   if (!out.title) throw new ValidationError('Введите название');
   if (kind === 'words') {
     const words = (Array.isArray(x.words) ? x.words : []).slice(0, 200).map(w => ({ w: str(w && w.w, 80).trim(), t: str(w && w.t, 120).trim(), e: str(w && w.e, 300).trim() })).filter(w => w.w && w.t);
@@ -26,9 +26,10 @@ export function cleanLibItem(x) {
 }
 
 /** Предупреждения для загруженного HTML (показываются преподавателю до сохранения). */
-export function htmlWarnings(html) {
+export function htmlWarnings(html, usage = 'exercise') {
   const w = [];
-  if (!/WT\s*\.\s*report\s*\(/.test(html)) w.push('В файле нет вызова WT.report(...): результаты не попадут в статистику автоматически. Ученик сможет нажать «Я закончил(а)», а баллы вы поставите вручную. См. HTML-TASKS.md.');
+  if (usage === 'roadmap') { if (!/WT\s*\.\s*onPath\s*\(/.test(html)) w.push('В файле нет WT.onPath(...): маршрут не сможет показывать статусы тем ученика (пройдено / сейчас / в планах). См. HTML-TASKS.md.'); }
+  else if (!/WT\s*\.\s*report\s*\(/.test(html)) w.push('В файле нет вызова WT.report(...): результаты не попадут в статистику автоматически. Ученик сможет нажать «Я закончил(а)», а баллы вы поставите вручную. См. HTML-TASKS.md.');
   if (/localStorage|sessionStorage|indexedDB/.test(html)) w.push('Файл использует localStorage/IndexedDB: внутри платформы они заменены временной памятью, прогресс не сохранится между открытиями.');
   if (/\b(fetch|XMLHttpRequest|WebSocket)\b/.test(html)) w.push('Файл делает сетевые запросы: платформа их блокирует.');
   const hosts = [...html.matchAll(/(?:src|href)\s*=\s*["']https?:\/\/([^/"']+)/gi)].map(m => m[1].toLowerCase());
