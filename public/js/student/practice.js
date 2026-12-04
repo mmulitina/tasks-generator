@@ -25,10 +25,11 @@ export function rPrac() { ({ home, list, task, done })[S.view](); }
 
 function home() {
   const P = $('#p-prac'); P.classList.remove('tk');
+  const nextK = STAGES.findIndex((s, k) => !(S.A.p[k] && S.A.p[k].fin)); // главная кнопка на экране одна: ближайшая невыполненная практика
   P.innerHTML = '<p class="intro">Three short practices spaced over a week help new words stay in your memory. Do each one on its recommended day.</p>' + STAGES.map((s, k) => {
     const p = S.A.p[k], rec = recDate(S.D, k), df = dayDiff(today(), rec), st = p && pst(S.D, S.A, k);
     const status = p && p.fin ? `Done · ${st.acc}%` : p ? `${st.done} of ${st.n} tasks` : 'Not started';
-    return `<div class="sc ${p && p.fin ? 'd2' : ''}"><div class="sn">${k + 1}</div><div class="sb"><h3>${s.n}</h3><p>${s.d}</p><div class="sm">Recommended: ${fd(rec)} (${relLabel(df)})</div><div class="sm"><b>${status}</b></div>${st && st.c ? `<div class="fbk">Teacher: ${esc(st.c)}</div>` : ''}</div><button class="btn ${p && p.fin ? '' : 'p'}" ${act('openP', k)}>${p && p.fin ? 'Open' : p ? 'Continue' : 'Start'}</button></div>`;
+    return `<div class="sc ${p && p.fin ? 'd2' : ''}"><div class="sn">${k + 1}</div><div class="sb"><h3>${s.n}</h3><p>${s.d}</p><div class="sm">Recommended: ${fd(rec)} (${relLabel(df)})</div><div class="sm"><b>${status}</b></div>${st && st.c ? `<div class="fbk">Teacher: ${esc(st.c)}</div>` : ''}</div><button class="btn ${k === nextK ? 'p' : ''}" ${act('openP', k)}>${p && p.fin ? 'Open' : p ? 'Continue' : 'Start'}</button></div>`;
   }).join('') + (S.A.p.some(p => p && p.fin) ? saved() : '');
 }
 

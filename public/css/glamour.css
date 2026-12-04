@@ -1,0 +1,179 @@
+/* Glamorous English: «розовое стекло». Токены и правила из design.md навыка glamorous-english-design.
+   Подключается последним и переопределяет цвета, поверхности и типографику прежних стилей. */
+:root{
+  --bg:#FFF1F6;--ink:#2A1424;--ink-soft:#7A5A6E;--pink:#E0287F;--pink-deep:#C81E78;--pink-hot:#FF5CA8;--rose:#FF9EC7;--peach:#FFC2A8;--lilac:#C9A7FF;--success:#1F8F63;--error:#D8374B;
+  --grad-aurora:radial-gradient(520px 380px at 8% 0%,#FF9EC7 0%,transparent 62%),radial-gradient(560px 420px at 100% 15%,#C9A7FF 0%,transparent 62%),radial-gradient(520px 400px at 70% 100%,#FFC2A8 0%,transparent 62%);
+  --grad-cta:linear-gradient(135deg,#C81E78 0%,#E8387F 55%,#FF5CA8 100%);--grad-bar:linear-gradient(90deg,#FF5CA8,#E0287F);--grad-text:linear-gradient(90deg,#E0287F,#A64DFF);
+  --glass-fill:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.34));--glass-border:rgba(255,255,255,.7);--glass-blur:blur(24px) saturate(180%);
+  --glass-shadow:0 12px 40px rgba(190,50,120,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);
+  --glass-strong:linear-gradient(135deg,rgba(255,255,255,.82),rgba(255,255,255,.62));
+  --solid:rgba(255,255,255,.7);--radius-s:12px;--radius-m:24px;--radius-full:999px;
+  --font-display:"Prata",Georgia,serif;--font-body:"Jost",system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1);
+  /* соответствие прежним переменным */
+  --mut:var(--ink-soft);--hd:var(--ink);--ac:var(--pink);--ac2:#C81E78;--gold:var(--pink-hot);--card:var(--solid);--line:rgba(42,20,36,.13);--soft:rgba(224,40,127,.08);--ok:var(--success);--bad:var(--error);
+  --sh:var(--glass-shadow);--sh-lg:0 24px 64px rgba(120,30,80,.25);--r:24px;--blob-a:1;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1A0B16;--ink:#FBE9F2;--ink-soft:#C9A3B8;--pink:#FF5CA8;--pink-deep:#FF7DB9;--success:#4ED8A0;--error:#FF8A99;
+  --grad-aurora:radial-gradient(520px 380px at 8% 0%,rgba(178,48,111,.35) 0%,transparent 62%),radial-gradient(560px 420px at 100% 15%,rgba(91,58,168,.35) 0%,transparent 62%),radial-gradient(520px 400px at 70% 100%,rgba(138,58,74,.35) 0%,transparent 62%);
+  --glass-fill:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));--glass-border:rgba(255,255,255,.18);--glass-shadow:0 12px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);
+  --glass-strong:linear-gradient(135deg,rgba(60,28,52,.92),rgba(40,18,34,.88));--solid:rgba(255,255,255,.08);--line:rgba(255,255,255,.16);--soft:rgba(255,92,168,.16);--sh-lg:0 24px 64px rgba(0,0,0,.55)}}
+
+/* ---- фон: градиент, который медленно «дышит» ---- */
+html{background:var(--bg)}
+body{background:transparent;color:var(--ink);font:400 17px/27px var(--font-body);position:relative;min-height:100vh}
+body::before{content:"";position:fixed;inset:-8%;z-index:-1;background:var(--grad-aurora);animation:drift 50s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(40px,-30px,0)}}
+
+/* ---- типографика ---- */
+h1,h2,h3,.q,.cw,.dword,.big,.kp b,.ls-h b,.ring span,.sn,.fc .ct{font-family:var(--font-display);font-weight:400;letter-spacing:-.005em}
+h1{font-size:48px;line-height:54px;letter-spacing:-.01em;margin:0}
+h2{font-size:30px;line-height:36px}h3{font-size:22px;line-height:28px;margin:20px 0 6px}
+b,strong{font-weight:500}
+.gtx{background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+label.f,th,.kp span,.gh span,.chip,.chip2,.vis,.tabs button,.hint.cap{font-family:var(--font-body)}
+label.f,th,.kp span{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.chip,.chip2{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+.hint,.sm,.gd,.mut,.qt,.intro,.dex,.ipa,.ipa2{color:var(--ink-soft)}
+.hint,small{font-size:15px;line-height:22px}
+.dex{font-style:normal}
+
+/* ---- шапка: без плашки, на градиенте ---- */
+.hd,header:not(.hd){background:none;border:0;color:var(--ink);padding:40px 16px 8px}
+header p{color:var(--ink-soft);margin:8px 0 0;max-width:620px;font-size:17px}
+.chips span{background:var(--glass-fill);color:var(--ink);border:1px solid var(--glass-border);backdrop-filter:blur(12px);border-radius:999px;padding:4px 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+.w{max-width:1120px}main{max-width:1120px}
+#p-cards,#p-prac.tk{max-width:720px}
+
+/* ---- стекло: один слой на задачу ---- */
+.sc,.lc,.send,.dcard,.dw,.scd,main>section,#app>section,.gg>.gc,.mbox,.tabs,.chips span,.lk{background:var(--glass-fill);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow)}
+.sc,.lc,.send,.dcard,.scd,main>section,#app>section,.gg>.gc,.mbox,.lk{border-radius:var(--radius-m);position:relative}
+main>section,#app>section{padding:8px 24px 24px;margin-top:16px}
+.panel{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0}
+.sc::before,.lc::before,.dcard::before,.scd::before,#app>section::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(120deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%);opacity:.55}
+.sc>*,.lc>*,.dcard>*,.scd>*,#app>section>*{position:relative}
+/* стекло внутри стекла не делаем: вложенное лежит на белой подложке */
+#app>section .gc,#app>section .lcard,#app>section .lk,.gc .gr,.mbox .lc,.dform{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1px solid var(--glass-border);border-radius:var(--radius-s)}
+.gc .gr{border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.lcard{border-radius:var(--radius-s)}
+.ls,.gg .ls{background:none;border:0;box-shadow:none;backdrop-filter:none}
+.sc:hover,.scd:hover,.dcard:hover{transform:translateY(-2px);box-shadow:0 18px 48px rgba(190,50,120,.24),inset 0 1px 0 rgba(255,255,255,.95)}
+.sc,.scd,.dcard{transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.sc.d2{border-color:var(--success)}
+@supports not (backdrop-filter:blur(1px)){.sc,.lc,.send,.dcard,.scd,main>section,#app>section,.gg>.gc,.tabs,.mbox{background:rgba(255,255,255,.85)}}
+@media(max-width:480px){:root{--glass-blur:blur(12px) saturate(160%)}h1{font-size:34px;line-height:40px}}
+
+/* ---- навигация: плавающая стеклянная панель ---- */
+.tabs{position:sticky;top:16px;z-index:10;display:flex;align-items:stretch;gap:4px;height:60px;margin:16px 0;padding:0 12px;border-radius:20px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 14px;color:var(--ink-soft);font:500 15px var(--font-body);letter-spacing:.02em;transition:color .2s var(--ease)}
+.tabs button:hover{background:none;color:var(--ink)}
+.tabs button.on{background:none;color:var(--ink);border-bottom-color:var(--pink)}
+a.tl2{color:var(--pink-deep);font-weight:500;padding:0 12px 0 0;display:flex;align-items:center}
+.top2{margin-top:24px}
+
+/* ---- кнопки ---- */
+button,.btn,.btnl{font-family:var(--font-body);font-weight:500;border-radius:999px;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s var(--ease)}
+.btn,button:not(.p):not(.back):not(.snd):not(.tile):not(.opt):not(.dt):not(.chip):not(.chip2):not(.tabs button):not(.seg2 button):not(.scd):not(.selbtn):not(.fab):not(.l):not(.s){min-height:44px}
+.btn,.btnl,button.l,button.s{background:var(--glass-fill);backdrop-filter:blur(12px);color:var(--ink);border:1px solid var(--glass-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 10px rgba(190,50,120,.08)}
+.btn:hover,button.l:hover,button.s:hover{background:var(--solid)}
+.btn.p,button.p{background:var(--grad-cta);color:#fff;border-color:transparent;min-height:48px;padding:0 24px;box-shadow:0 8px 24px rgba(224,40,127,.35)}
+.btn.p:hover,button.p:hover{box-shadow:0 12px 32px rgba(224,40,127,.5);transform:translateY(-1px)}
+.btn.on{background:var(--soft);border-color:var(--pink);color:var(--ink)}
+button.s,.btn.s{min-height:36px;padding:4px 14px}
+button:disabled{opacity:.5}
+button.back,.back{color:var(--pink-deep);background:none;border:0;box-shadow:none;backdrop-filter:none;min-height:0}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+
+/* ---- поля ---- */
+input[type=text],input[type=number],input[type=date],input[type=search],input[type=password],select,textarea,.ans{background:var(--solid);border:1px solid rgba(255,255,255,.8);border-radius:var(--radius-s);color:var(--ink);font-family:var(--font-body);font-size:16px;min-height:48px}
+textarea{min-height:100px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--pink);box-shadow:0 0 0 4px rgba(224,40,127,.18)}
+@media(prefers-color-scheme:dark){input[type=text],input[type=number],input[type=date],input[type=search],input[type=password],select,textarea,.ans{border-color:rgba(255,255,255,.18)}}
+.seg span{background:var(--solid);border:1px solid var(--glass-border);border-radius:var(--radius-s)}
+.seg input:checked+span{background:var(--soft);border-color:var(--pink);color:var(--ink)}
+.ls label{border-bottom-color:var(--line)}.ls input,.lk input{accent-color:var(--pink)}
+.scale span{background:var(--solid);border:1px solid var(--glass-border)}.scale input:checked+span{background:var(--soft);border-color:var(--pink);color:var(--ink)}
+
+/* ---- ответы в упражнениях ---- */
+.opt{background:var(--solid);border:1px solid rgba(255,255,255,.8);border-radius:14px;color:var(--ink);font:400 17px var(--font-body);min-height:48px;position:relative}
+.opt:hover:not(:disabled){border-color:var(--pink)}
+.opt.sel{border:1.5px solid var(--pink);background:rgba(224,40,127,.12)}
+.opt.ok,.opt.bad{color:var(--ink)}
+.opt.ok{border:1.5px solid var(--success);background:rgba(31,143,99,.12)}
+.opt.bad{border:1.5px solid var(--error);background:rgba(216,55,75,.1)}
+.opt.ok::after,.opt.sel::after{content:"✓";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--success);font-weight:500}
+.opt.sel::after{color:var(--pink-deep)}
+.tile{background:var(--solid);border:1.5px solid var(--pink);color:var(--ink);border-radius:12px;font-family:var(--font-body)}
+.tiles{border-color:var(--line);background:rgba(255,255,255,.25)}
+.dt{background:var(--solid);border:1.5px solid var(--line);color:var(--ink-soft)}
+.dt.ok{background:rgba(31,143,99,.16);border-color:var(--success);color:var(--ink)}.dt.bad{background:rgba(216,55,75,.14);border-color:var(--error);color:var(--ink)}.dt.man{background:rgba(255,92,168,.2);border-color:var(--pink-hot);color:var(--ink)}
+.mk{border-color:var(--line);color:var(--ink-soft)}
+.g{color:var(--success)}.r{color:var(--error)}
+.fb .g{color:var(--success)}.fb .r{color:var(--error)}
+.hint{letter-spacing:.12em}.hint:not(.q){letter-spacing:0}
+.q{font-size:30px;line-height:38px}.q.sm{font:400 22px/30px var(--font-display)}
+
+/* ---- прогресс ---- */
+.pb,.bar{background:rgba(42,20,36,.08);height:8px;border-radius:99px}
+.pb i{background:var(--grad-bar);box-shadow:0 0 12px rgba(255,92,168,.5)}
+.sg i{background:rgba(42,20,36,.1)}.sg i.ok{background:var(--success)}.sg i.bad{background:var(--error)}.sg i.man{background:var(--pink-hot)}.sg i.cur{outline:2px solid var(--pink)}
+.ring{background:conic-gradient(var(--pink-hot) calc(var(--p)*1%),rgba(42,20,36,.1) 0)}.ring:before{background:var(--bg)}
+.dots2 i{border-color:var(--pink)}.dots2 i.u{background:var(--grad-cta)}
+.kp div{border-top:2px solid var(--rose)}
+
+/* ---- карточки слов и флэшкарты ---- */
+.ff{background:var(--glass-fill);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:28px}
+.ff.bk{background:linear-gradient(135deg,rgba(255,158,199,.55),rgba(201,167,255,.45));color:var(--ink);border-color:var(--glass-border)}
+.ff.bk .ce{color:var(--ink-soft)}
+.cw{font-size:56px;line-height:62px}
+.snd{background:var(--solid);border:1px solid var(--pink);color:var(--pink-deep)}
+.dword{font-size:30px;line-height:34px}
+.dtr{font:500 18px var(--font-body)}
+.dmean{border-top:1px dashed var(--line)}
+.dgrid{gap:16px}
+.dform{padding:16px}
+
+/* ---- чипы и теги (Light-стекло) ---- */
+.chip,.chip2{background:var(--glass-fill);backdrop-filter:blur(12px);border:1px solid var(--glass-border);color:var(--ink);box-shadow:none}
+.chip.ok,.chip2.ok{background:rgba(31,143,99,.14);border-color:rgba(31,143,99,.5);color:var(--ink)}
+.chip.w,.chip.w2,.chip2.role{background:rgba(224,40,127,.12);border-color:rgba(224,40,127,.45);color:var(--ink)}
+.chip.w{background:rgba(216,55,75,.12);border-color:rgba(216,55,75,.5)}
+.wd span{background:var(--glass-fill);color:var(--ink);border:1px solid var(--glass-border)}.wd.g span{background:rgba(31,143,99,.14);border-color:rgba(31,143,99,.5);color:var(--ink)}.wd.r span{background:rgba(216,55,75,.12);border-color:rgba(216,55,75,.5);color:var(--ink)}
+.scd small{color:var(--ink-soft)}
+
+/* ---- блоки отзывов и маршрут ---- */
+.fbk,.wr{border-left-color:var(--pink-hot);background:var(--soft);color:var(--ink)}
+.sn{background:var(--grad-cta);color:#fff;width:52px;height:52px;font-size:26px}
+.sc.d2 .sn{background:linear-gradient(135deg,#1F8F63,#4ED8A0)}
+.pd{background:var(--solid);border-color:var(--line)}.pt.done .pd{background:var(--success);border-color:var(--success)}.pt.now .pd{border-color:var(--pink);box-shadow:0 0 0 5px rgba(224,40,127,.2)}
+.path{border-left-color:var(--line)}
+.seg2{background:var(--glass-fill);border:1px solid var(--glass-border);backdrop-filter:blur(12px)}
+.seg2 button{background:none;color:var(--ink);box-shadow:none;border:0}.seg2 button.on{background:var(--solid);color:var(--ink);box-shadow:0 2px 10px rgba(190,50,120,.15)}
+
+/* ---- плавающие элементы ---- */
+.fab{background:var(--glass-strong);color:var(--ink);border:1px solid var(--glass-border);backdrop-filter:var(--glass-blur);box-shadow:var(--sh-lg);min-height:48px;padding:0 20px}
+.fab::before{background:var(--pink);color:#fff;font-weight:500}
+.selbtn{background:var(--glass-strong);color:var(--pink-deep);border:1px solid var(--glass-border);backdrop-filter:var(--glass-blur);box-shadow:var(--sh-lg);font-family:var(--font-body);font-weight:500}
+.modal{background:rgba(42,20,36,.35);backdrop-filter:blur(6px)}
+.mbox{background:var(--glass-strong);backdrop-filter:blur(40px) saturate(180%);border-radius:var(--radius-m);box-shadow:0 24px 64px rgba(120,30,80,.25)}
+.toast{background:var(--glass-strong);color:var(--ink);border:1px solid var(--glass-border);backdrop-filter:blur(40px);box-shadow:var(--sh-lg)}
+#sv{background:var(--glass-fill);color:var(--ink-soft);border:1px solid var(--glass-border);backdrop-filter:blur(12px)}
+.hframe{background:#fff;border-radius:var(--radius-m);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow)}
+table{font-size:15px}th,td{border-bottom-color:var(--line)}
+
+/* ---- появление панелей ---- */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel.on>*,#app>section,#app>.cg>*{animation:rise .3s var(--ease) both}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}*{animation:none!important;transition:none!important}}
+.dword,.cw,.fc .cw,.q,h1,h2,h3{font-style:normal}
+.tagrow .chip2.ok,.tagrow .chip.ok{background:rgba(224,40,127,.12);border-color:var(--pink);color:var(--ink)}
+.tagrow button{cursor:pointer}
+.hd .w{padding:0 16px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+header .w,.hd .w{padding:0 16px}main{padding-left:16px;padding-right:16px}
+/* внутри списков действия второго порядка: главная градиентная кнопка на экране одна */
+button.s.p,.btn.s.p{background:var(--glass-fill);color:var(--ink);border:1px solid var(--pink);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+button.s.p:hover,.btn.s.p:hover{background:var(--soft);box-shadow:none;transform:none}
+#astat{text-transform:none;letter-spacing:0;font-size:13px;font-weight:400}
+@media(prefers-color-scheme:dark){.sc::before,.lc::before,.dcard::before,.scd::before,#app>section::before{opacity:.16}}

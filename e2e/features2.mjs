@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 const errors = [];
 const watch = p => { p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/dictionaryapi|mymemory|ERR_|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); }); };
 const step = n => console.log('•', n);
-const shot = async (p, n) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + n + '.png', fullPage: true }); };
+const shot = async (p, n) => { if (process.env.SHOTS) await p.waitForTimeout(600); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + n + '.png', fullPage: true }); };
 let failed = false;
 const check = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) failed = true; };
 const EX = new URL('../examples/', import.meta.url).pathname;

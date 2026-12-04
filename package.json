@@ -1,6 +1,6 @@
 {
   "name": "word-trainer",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Мини-LMS для онлайн-школы: практика слов, уроки, отчёты, рефлексия, абонементы",

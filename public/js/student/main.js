@@ -16,8 +16,8 @@ import { LEVELS, DEFAULT_PLAN } from '../domain/constants.js';
 import { summs } from '../domain/stats.js';
 import { fd } from '../domain/schedule.js';
 
-function hdr(t, chips) {
-  $('#ttl').textContent = t;
+function hdr(t, chips, html) {
+  $('#ttl').innerHTML = html || esc(t);
   $('#chips').innerHTML = chips.filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
   document.title = t;
 }
@@ -57,7 +57,7 @@ async function boot() {
     if (isHtml) show('html'); else { show('prac'); prefetch(); }
   } else {
     S.mode = 'cab';
-    hdr('Hello, ' + S.cab.name + '!', [S.cab.sub ? 'Lessons left: ' + S.cab.sub.left : '']);
+    hdr('Hello, ' + S.cab.name + '!', [S.cab.sub ? 'Lessons left: ' + S.cab.sub.left : ''], 'Hello, <span class="gtx">' + esc(S.cab.name) + '</span>!');
     show('list');
   }
 }

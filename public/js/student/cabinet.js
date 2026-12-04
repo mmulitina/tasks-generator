@@ -27,7 +27,7 @@ export function asgSummary(a) {
 
 export function rAsgList() {
   const as = S.cab.asgs.slice().sort((a, b) => (b.D.date || '').localeCompare(a.D.date || ''));
-  $('#p-list').innerHTML = as.length ? as.map(a => `<div class="sc"><div class="sb"><h3>${esc(a.D.title || 'Assignment')}</h3><p>${a.D.kind === 'html' ? 'Interactive exercise' : 'Lesson: ' + fd(a.D.date) + ' · ' + a.D.words.length + ' words'}</p><div class="sm" style="margin-top:8px">${asgSummary(a)}</div></div><a class="btn p" href="/s/${encodeURIComponent(S.tok)}/a/${encodeURIComponent(a.aid)}">Open</a></div>`).join('') : '<p class="intro">No assignments yet. Your teacher will add one after your next lesson.</p>';
+  $('#p-list').innerHTML = as.length ? as.map(a => `<div class="sc"><div class="sb"><h3>${esc(a.D.title || 'Assignment')}</h3><p>${a.D.kind === 'html' ? 'Interactive exercise' : 'Lesson: ' + fd(a.D.date) + ' · ' + a.D.words.length + ' words'}</p><div class="sm" style="margin-top:8px">${asgSummary(a)}</div></div><a class="btn" href="/s/${encodeURIComponent(S.tok)}/a/${encodeURIComponent(a.aid)}">Open</a></div>`).join('') : '<p class="intro">No assignments yet. Your teacher will add one after your next lesson.</p>';
 }
 
 /** Классная и домашняя работа урока: ссылки на назначенные задания. */

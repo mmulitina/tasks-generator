@@ -17,7 +17,7 @@ export function rLib() {
   if (L.edit) return editor();
   const items = S.data.libs, q = L.q.toLowerCase(), tags = [...new Set(items.flatMap(x => [x.topic, ...x.tags]).filter(Boolean))].sort();
   const list = items.filter(x => (!L.tag || x.topic === L.tag || x.tags.includes(L.tag)) && (!q || (x.title + ' ' + x.topic + ' ' + x.tags.join(' ')).toLowerCase().includes(q)));
-  $('#app').innerHTML = `<div class="top2"><button class="l" ${act('toList')}>← Все ученики</button><h2 style="margin:0">Библиотека заданий</h2><span style="flex:1"></span><button class="p" ${act('libNew', 'words')}>+ Набор слов</button><button class="p" ${act('libNew', 'html')}>+ HTML-упражнение</button></div>
+  $('#app').innerHTML = `<div class="top2"><button class="l" ${act('toList')}>← Все ученики</button><h2 style="margin:0">Библиотека заданий</h2><span style="flex:1"></span><button class="p" ${act('libNew', 'words')}>+ Набор слов</button><button ${act('libNew', 'html')}>+ HTML-упражнение</button></div>
   <section><div class="ad"><input type="text" id="lq" placeholder="Поиск по названию и тегам…" value="${esc(L.q)}" ${onInput('libQ')}></div>
   <div class="tagrow"><button class="chip ${L.tag ? '' : 'ok'}" ${act('libTag', '')}>Все (${items.length})</button>${tags.map(t => `<button class="chip ${L.tag === t ? 'ok' : ''}" ${act('libTag', t)}>${esc(t)}</button>`).join('')}</div>
   <div id="llist">${listHtml(list)}</div></section>`;

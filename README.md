@@ -5,7 +5,7 @@
 
 - **Кабинет преподавателя:** `/teacher` (пароль)
 - **Страница ученика:** `/s/<секретный-токен>` (ссылку выдаёте вы)
-- Документация: [HTML-TASKS.md](HTML-TASKS.md) (свои HTML-упражнения), [ARCHITECTURE.md](ARCHITECTURE.md) (как устроено), [EXTENDING.md](EXTENDING.md) (как менять и расширять),
+- Документация: [DESIGN.md](DESIGN.md) (дизайн), [HTML-TASKS.md](HTML-TASKS.md) (свои HTML-упражнения), [ARCHITECTURE.md](ARCHITECTURE.md) (как устроено), [EXTENDING.md](EXTENDING.md) (как менять и расширять),
   [SECURITY.md](SECURITY.md) (безопасность), [CHANGELOG.md](CHANGELOG.md).
 
 ## Быстрый старт локально
