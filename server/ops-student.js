@@ -5,6 +5,7 @@ import { getSchema } from './ops-teacher.js';
 import { cleanValues, visibleSchema, visibleValues } from '../public/js/domain/forms.js';
 import { isId, str } from '../public/js/domain/validate.js';
 import { cleanEntries, derive, mergeDict } from '../public/js/domain/dictionary.js';
+import { computeXp } from '../public/js/domain/xp.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
 
@@ -29,20 +30,25 @@ export const studentOps = {
     const [aids, lids, fields, report, reflect] = await Promise.all([
       store.smembers('aids:' + s.id), store.smembers('lids:' + s.id), getSchema(store, 'fields'), getSchema(store, 'report'), getSchema(store, 'reflect')]);
     const vals = await store.mget([...aids.flatMap(a => ['asg:' + a, 'rev:' + a, 'snap:' + a]), ...lids.flatMap(l => ['les:' + l, 'refl:' + l])]);
-    const asgs = [], lessons = [], off = aids.length * 3;
+    const asgs = [], lessons = [], held = [], off = aids.length * 3;
     aids.forEach((aid, i) => { const [x, rv, sn] = vals.slice(i * 3, i * 3 + 3); if (x) asgs.push({ aid, D: x.D, review: rv || undefined, snap: sn || undefined }); });
     lids.forEach((id, i) => {
       const x = vals[off + i * 2], r = vals[off + i * 2 + 1];
+      if (x && x.status === 'held') held.push({ title: x.title, date: x.date, status: x.status, xp: x.xp });
       if (x && x.published) lessons.push({ id, date: x.date, title: x.title, report: visibleValues(report, x.report), reflection: r ? r.answers : null });
     });
     const [td, sd, ask, ans] = await store.mget(['tdict:' + s.id, 'dict:' + s.id, 'ask:' + s.id, 'ans:' + s.id]);
     const titles = new Map(lessons.map(l => [l.id, l.title]));
     const dict = mergeDict((td && td.entries) || [], derive(asgs.map(a => ({ aid: a.aid, D: a.D })), lid => titles.get(lid) || ''), (sd && sd.entries) || []);
     const questions = ((ask && ask.items) || []).map(q => Object.assign({}, q, { answer: (ans || {})[q.id] || null }));
+    const cids = (s.courses || []).slice(0, 30), cs = (await store.mget(cids.map(c => 'course:' + c))).filter(Boolean);
+    const libIds = [...new Set(cs.flatMap(c => c.modules.flatMap(m => m.items.map(i => i.libId))))];
+    const meta = new Map((await store.mget(libIds.map(i => 'libm:' + i))).filter(Boolean).map(x => [x.id, x]));
+    const courses = cs.map(c => ({ id: c.id, title: c.title, description: c.description, level: c.level, modules: c.modules.map(m => ({ id: m.id, title: m.title, items: m.items.map(i => ({ id: i.id, libId: i.libId, title: (meta.get(i.libId) || {}).title || '', kind: (meta.get(i.libId) || {}).kind || '' })) })) }));
     const p = (s.packs || [])[(s.packs || []).length - 1];
     const sub = p && asgs.some(a => a.D && a.D.showSub) ? { left: p.size - p.lessons.length, size: p.size, exp: p.exp || '' } : null;
     return {
-      name: s.name, sub, asgs, lessons, dict, questions, roadmap: s.roadmap || [], roadmapHtml: !!s.roadmapLib,
+      name: s.name, sub, asgs, lessons, dict, questions, roadmap: s.roadmap || [], roadmapHtml: !!s.roadmapLib, courses, xp: computeXp({ lessons: held, asgs, adj: s.xpAdj || [] }),
       profile: { schema: visibleSchema(fields), values: visibleValues(fields, s.fields) },
       reportSchema: visibleSchema(report), reflectSchema: visibleSchema(reflect)
     };

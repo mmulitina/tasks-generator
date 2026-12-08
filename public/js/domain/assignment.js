@@ -3,6 +3,7 @@
 import { str, isId, isDate, safeUrl, int, ValidationError } from './validate.js';
 import { TASK_IDS } from './tasks.js';
 import { LEVELS } from './constants.js';
+import { cleanXp } from './xp.js';
 
 export function cleanAssignment(D) {
   if (!D || typeof D !== 'object' || !isId(D.aid)) throw new ValidationError('Некорректное задание');
@@ -19,8 +20,9 @@ export function cleanAssignment(D) {
     extras: (Array.isArray(D.extras) ? D.extras : []).slice(0, 30).map(x => ({ title: str(x && x.title, 120), url: safeUrl(x && x.url) })).filter(x => x.url),
     types: (Array.isArray(D.types) ? D.types : []).filter(t => TASK_IDS.includes(t)),
     nw: int(D.nw, 1, 30, 5), custom: (Array.isArray(D.custom) ? D.custom : []).slice(0, 20).map(x => str(x, 300).trim()).filter(Boolean),
-    plan, showSub: !!D.showSub
+    plan, showSub: !!D.showSub, xp: cleanXp(D.xp), pass: int(D.pass, 1, 100, 60)
   };
+  if (isId(D.courseId)) Object.assign(out, { courseId: D.courseId, itemId: isId(D.itemId) ? D.itemId : '', moduleId: isId(D.moduleId) ? D.moduleId : '', order: int(D.order, 0, 9999, 0) });
   if (D.lid && isId(D.lid)) out.lid = D.lid;
   if (kind === 'html') out.libId = D.libId;
   return out;

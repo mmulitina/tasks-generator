@@ -1,6 +1,7 @@
 // @ts-check
 // Библиотека заданий: готовые тематические наборы слов и HTML-упражнения, которые назначаются ученикам.
-import { str, isId, ValidationError } from './validate.js';
+import { str, isId, int, ValidationError } from './validate.js';
+import { cleanXp } from './xp.js';
 
 export const MAX_HTML_BYTES = 380000; // ограничение Upstash на размер записи (зашифрованная запись больше исходной)
 export const bytes = s => new TextEncoder().encode(String(s)).length;
@@ -10,7 +11,7 @@ export function cleanLibItem(x) {
   if (!x || typeof x !== 'object') throw new ValidationError('Пустой элемент');
   const kind = x.kind === 'html' ? 'html' : 'words';
   const tags = (Array.isArray(x.tags) ? x.tags : String(x.tags || '').split(',')).map(t => str(t, 30).trim()).filter(Boolean).slice(0, 12);
-  const out = { id: isId(x.id) ? x.id : '', usage: kind === 'html' && x.usage === 'roadmap' ? 'roadmap' : 'exercise', kind, title: str(x.title, 120).trim(), topic: str(x.topic, 60).trim(), tags, notes: str(x.notes, 1000) };
+  const out = { id: isId(x.id) ? x.id : '', usage: kind === 'html' && x.usage === 'roadmap' ? 'roadmap' : 'exercise', kind, title: str(x.title, 120).trim(), topic: str(x.topic, 60).trim(), tags, notes: str(x.notes, 1000), xp: cleanXp(x.xp), pass: int(x.pass, 1, 100, 60) };
   if (!out.title) throw new ValidationError('Введите название');
   if (kind === 'words') {
     const words = (Array.isArray(x.words) ? x.words : []).slice(0, 200).map(w => ({ w: str(w && w.w, 80).trim(), t: str(w && w.t, 120).trim(), e: str(w && w.e, 300).trim() })).filter(w => w.w && w.t);

@@ -4,10 +4,15 @@ import { TASK_IDS, byId } from '../public/js/domain/tasks.js';
 import { cleanLibItem, bytes } from '../public/js/domain/library.js';
 import { cleanEntries } from '../public/js/domain/dictionary.js';
 import { cleanRoadmap } from '../public/js/domain/roadmap.js';
+import { cleanXp } from '../public/js/domain/xp.js';
+import { cleanCourse, cleanRoad } from '../public/js/domain/course.js';
 import { httpErr } from './http.js';
 import { DEFAULT_SCHEMAS, SCHEMA_NAMES, cleanSchema, cleanValues } from '../public/js/domain/forms.js';
 import { cleanAssignment, cleanReview, cleanPacks } from '../public/js/domain/assignment.js';
 import { str, isId, isDate } from '../public/js/domain/validate.js';
+
+/** Ручные начисления XP: [{id,date,reason,xp}], могут быть отрицательными. */
+const cleanAdj = list => (Array.isArray(list) ? list : []).slice(-200).map(e => ({ id: isId(e && e.id) ? e.id : rid('x'), date: isDate(e && e.date) ? e.date : new Date().toISOString().slice(0, 10), reason: str(e && e.reason, 100).trim(), xp: cleanXp(e && e.xp, true) })).filter(e => Object.keys(e.xp).length);
 
 export const getSchema = async (store, name) => (await store.get('cfg:' + name)) || DEFAULT_SCHEMAS[name];
 const need = id => { if (!isId(id)) throw httpErr(400, 'Некорректный идентификатор'); return id; };
@@ -62,7 +67,9 @@ export const teacherOps = {
     // PUBLIC_BASE_URL (необязательно): адрес, от которого строятся ссылки учеников, например https://school.vercel.app
     const base = String((env && env.PUBLIC_BASE_URL) || '').trim().replace(/\/+$/, '');
     const libs = (await store.mget((await store.smembers('libs')).map(i => 'libm:' + i))).filter(Boolean);
-    return { fields, report, reflect, students, libs, unreadable, baseUrl: /^https?:\/\/[^\s/]+$/.test(base) ? base : '' };
+    const courses = (await store.mget((await store.smembers('courses')).map(i => 'course:' + i))).filter(Boolean);
+    const roads = (await store.mget((await store.smembers('roads')).map(i => 'road:' + i))).filter(Boolean);
+    return { fields, report, reflect, students, libs, courses, roads, unreadable, baseUrl: /^https?:\/\/[^\s/]+$/.test(base) ? base : '' };
   },
 
   async 't.addStudent'({ store, now }, b) {
@@ -83,8 +90,9 @@ export const teacherOps = {
     if (p.packs != null) s.packs = cleanPacks(p.packs);
     if (p.archived != null) s.archived = !!p.archived;
     if (p.roadmap != null) s.roadmap = cleanRoadmap(p.roadmap);
+    if (p.xpAdj != null) s.xpAdj = cleanAdj(p.xpAdj);
     await store.put('stu:' + s.id, s);
-    return { s: { id: s.id, name: s.name, fields: s.fields, packs: s.packs, archived: s.archived, roadmap: s.roadmap || [] } };
+    return { s: { id: s.id, name: s.name, fields: s.fields, packs: s.packs, archived: s.archived, roadmap: s.roadmap || [], xpAdj: s.xpAdj || [] } };
   },
 
   /** Новая секретная ссылка: старая сразу перестаёт работать. */
@@ -149,7 +157,7 @@ export const teacherOps = {
     if (L.id && (!old || old.sid !== b.sid)) throw httpErr(404, 'Урок не найден');
     const les = {
       id, sid: b.sid, date: L.date, title: str(L.title, 120).trim(), status: L.status === 'held' ? 'held' : 'planned', published: !!L.published,
-      report: cleanValues(await getSchema(store, 'report'), L.report), created: old ? old.created : now(), updated: now()
+      xp: cleanXp(L.xp), report: cleanValues(await getSchema(store, 'report'), L.report), created: old ? old.created : now(), updated: now()
     };
     await store.put('les:' + id, les);
     await store.sadd('lids:' + b.sid, id);
@@ -215,6 +223,7 @@ export const teacherOps = {
       const D = cleanAssignment({
         aid: rid('a'), kind: item.kind, role: b.role, topic: item.topic || item.title, toDict: b.toDict, title: item.title, date: b.date, level: b.level,
         words: item.words, libId: item.kind === 'html' ? item.id : undefined, plan: b.plan, showSub: false, nw: 5, custom: [], extras: [],
+        xp: b.xp && typeof b.xp === 'object' ? b.xp : item.xp, pass: b.pass || item.pass,
         types: Array.isArray(b.types) && b.types.length ? b.types : TASK_IDS.filter(t => !byId[t].manual), lid: sids.length === 1 ? b.lid : undefined
       });
       await store.put('asg:' + D.aid, { D, created: now(), sid });
@@ -251,6 +260,95 @@ export const teacherOps = {
     return { t };
   },
 
+  async 't.libGet'({ store }, b) {
+    const item = await store.get('lib:' + need(b.id));
+    if (!item) throw httpErr(404, 'Элемент не найден');
+    return { item };
+  },
+
+  // ----- курсы -----
+  async 't.courseSave'({ store, now }, b) {
+    const c = cleanCourse(b.course), old = c.id ? await store.get('course:' + c.id) : null;
+    if (c.id && !old) throw httpErr(404, 'Курс не найден');
+    const ids = [...new Set(c.modules.flatMap(m => m.items.map(i => i.libId)))];
+    const have = new Set((await store.mget(ids.map(i => 'libm:' + i))).filter(Boolean).map(x => x.id));
+    c.modules.forEach(m => { m.items = m.items.filter(i => have.has(i.libId)); });
+    c.id = c.id || rid('c'); c.created = old ? old.created : now(); c.updated = now();
+    await store.put('course:' + c.id, c);
+    await store.sadd('courses', c.id);
+    return { course: c };
+  },
+  async 't.courseDel'({ store }, b) {
+    need(b.id);
+    await store.del('course:' + b.id);
+    await store.srem('courses', b.id);
+    return { ok: true };
+  },
+  /** Назначить курс: для каждого элемента создаётся задание (повторное назначение добавляет только новые элементы). */
+  async 't.assignCourse'({ store, now }, b) {
+    const c = await store.get('course:' + need(b.courseId));
+    if (!c) throw httpErr(404, 'Курс не найден');
+    const sids = (Array.isArray(b.sids) ? b.sids : []).slice(0, 50);
+    if (!sids.length) throw httpErr(400, 'Выберите учеников');
+    let created = 0;
+    for (const sid of sids) {
+      const s = await store.get('stu:' + need(sid));
+      if (!s) continue;
+      const have = new Set();
+      for (const x of await store.mget((await store.smembers('aids:' + sid)).map(a => 'asg:' + a))) if (x && x.D.courseId === c.id) have.add(x.D.itemId);
+      let order = 0;
+      for (const m of c.modules) for (const it of m.items) {
+        order++;
+        if (have.has(it.id)) continue;
+        const lib = await store.get('lib:' + it.libId);
+        if (!lib || lib.usage === 'roadmap') continue;
+        const D = cleanAssignment({
+          aid: rid('a'), kind: lib.kind, role: b.role, topic: lib.topic || lib.title, toDict: lib.kind === 'words' && b.role === 'home', title: lib.title, date: b.date, level: 'mid',
+          words: lib.words, libId: lib.kind === 'html' ? lib.id : undefined, plan: [1, 3, 7], showSub: false, nw: 5, custom: [], extras: [],
+          types: TASK_IDS.filter(t => !byId[t].manual), xp: lib.xp, pass: lib.pass, courseId: c.id, moduleId: m.id, itemId: it.id, order
+        });
+        await store.put('asg:' + D.aid, { D, created: now(), sid });
+        await store.sadd('aids:' + sid, D.aid);
+        if (D.libId) await store.sadd('libuse:' + D.libId, D.aid);
+        created++;
+      }
+      s.courses = [...new Set([...(s.courses || []), c.id])];
+      await store.put('stu:' + sid, s);
+    }
+    return { created };
+  },
+
+  // ----- шаблоны интерактивных маршрутов -----
+  async 't.roadSave'({ store, now }, b) {
+    const r = cleanRoad(b.road), old = r.id ? await store.get('road:' + r.id) : null;
+    if (r.id && !old) throw httpErr(404, 'Маршрут не найден');
+    r.id = r.id || rid('p'); r.created = old ? old.created : now(); r.updated = now();
+    await store.put('road:' + r.id, r);
+    await store.sadd('roads', r.id);
+    return { road: r };
+  },
+  async 't.roadDel'({ store }, b) {
+    need(b.id);
+    await store.del('road:' + b.id);
+    await store.srem('roads', b.id);
+    return { ok: true };
+  },
+  /** Отправить маршрут ученикам: станции копируются в маршрут ученика (первая «сейчас», остальные «в планах»). */
+  async 't.assignRoad'({ store }, b) {
+    const r = await store.get('road:' + need(b.roadId));
+    if (!r) throw httpErr(404, 'Маршрут не найден');
+    const sids = (Array.isArray(b.sids) ? b.sids : []).slice(0, 50);
+    if (!sids.length) throw httpErr(400, 'Выберите учеников');
+    for (const sid of sids) {
+      const s = await store.get('stu:' + need(sid));
+      if (!s) continue;
+      s.roadmap = cleanRoadmap(r.stations.map((st, i) => ({ title: st.title, note: st.note, courseId: st.courseId, status: i === 0 ? 'now' : 'next' })));
+      s.roadTpl = r.id;
+      await store.put('stu:' + sid, s);
+    }
+    return { ok: true, count: sids.length };
+  },
+
   // ----- словарь, вопросы -----
   async 't.dictSave'({ store }, b) {
     need(b.sid); await loadStudent(store, b.sid);
@@ -281,4 +379,4 @@ export const teacherOps = {
 };
 
 /** Операции, которые попадают в журнал действий (без содержимого, только что и над чем). */
-export const AUDITED = ['t.addStudent', 't.updateStudent', 't.rotateLink', 't.delStudent', 't.saveSchema', 't.saveAsg', 't.delAsg', 't.saveReview', 't.saveLesson', 't.delLesson', 't.export', 't.libSave', 't.libDel', 't.assignLib', 't.assignRoadmap', 't.dictSave', 't.answer'];
+export const AUDITED = ['t.addStudent', 't.updateStudent', 't.rotateLink', 't.delStudent', 't.saveSchema', 't.saveAsg', 't.delAsg', 't.saveReview', 't.saveLesson', 't.delLesson', 't.export', 't.libSave', 't.libDel', 't.assignLib', 't.assignRoadmap', 't.courseSave', 't.courseDel', 't.assignCourse', 't.roadSave', 't.roadDel', 't.assignRoad', 't.dictSave', 't.answer'];
